@@ -51,6 +51,11 @@ public class UpdateManager {
     }
 
     public void checkForUpdate(final Window window) {
+        String updateUrl = launcher.getProperties().getProperty("selfUpdateUrl");
+        if (updateUrl == null || updateUrl.trim().isEmpty()) {
+            return; // No update address set (e.g. unbranded test build): nothing to check.
+        }
+
         ListenableFuture<LatestVersionInfo> future = launcher.getExecutor().submit(new UpdateChecker(launcher));
 
         Futures.addCallback(future, new FutureCallback<LatestVersionInfo>() {
