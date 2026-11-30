@@ -27,6 +27,10 @@ repositories {
 dependencies {
     implementation project(path: ':launcher')
     implementation 'io.github.cottonmc.insubstantial:substance:7.3.1-SNAPSHOT'
+    // 0.21.0 is the last commonmark release that runs on Java 8 (0.22.0 needs Java 11).
+    implementation 'org.commonmark:commonmark:0.21.0'
+
+    testImplementation 'junit:junit:4.13.2'
 }
 
 // Pin the third-party jars (SHA-256 of the jars that have been building fine). A changed jar fails the build.
@@ -61,6 +65,11 @@ tasks.register('verifyInsubstantialChecksums') {
     }
 }
 compileJava.dependsOn 'verifyInsubstantialChecksums'
+
+// Both jar and shadowJar wrote launcher-fancy-<version>.jar and jar ran last, overwriting the shadow jar (no dependencies).
+jar {
+    archiveClassifier.set("plain")
+}
 
 shadowJar {
     dependsOn ':launcher:shadowJar'

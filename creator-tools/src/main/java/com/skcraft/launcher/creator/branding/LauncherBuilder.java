@@ -11,7 +11,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
@@ -28,7 +27,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * Builds the branded launcher and bootstrap jars and the web files that go with them (latest.json, and starter
- * news.html / packages.php if missing). Run it off the Swing thread.
+ * news.md / packages.php if missing, and news.html generated from news.md). Run it off the Swing thread.
  */
 public class LauncherBuilder implements Callable<BuildResult>, ProgressObservable {
 
@@ -151,12 +150,7 @@ public class LauncherBuilder implements Callable<BuildResult>, ProgressObservabl
             log.add("Wrote " + latestFile);
         }
 
-        File news = new File(uploadDir, "news.html");
-        if (writeIfMissing(news, StarterFiles.newsHtml(profile.getDisplayName()).getBytes(StandardCharsets.UTF_8))) {
-            log.add("Wrote " + news + " (starter page)");
-        } else {
-            log.add("Kept existing " + news);
-        }
+        NewsFiles.write(uploadDir, profile.getDisplayName(), log);
         if (listingType == ListingType.PHP) {
             File php = new File(uploadDir, "packages.php");
             byte[] sample;

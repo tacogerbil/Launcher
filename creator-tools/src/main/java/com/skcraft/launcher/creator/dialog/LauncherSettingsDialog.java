@@ -138,10 +138,13 @@ public class LauncherSettingsDialog extends JDialog {
         panel.add(new JLabel("<html><b>Images</b> (copied into the pack's overrides folder)"),
                 "span, gaptop 12, wrap");
         for (String image : LauncherStyle.allImageSlots()) {
-            OverrideRow row = new OverrideRow(this, image, store);
+            OverrideRow row = new OverrideRow(this, image, store, settings);
             imageRows.add(row);
+            JPanel thumb = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+            thumb.add(row.getPreview());
+            thumb.add(row.getStatus());
             panel.add(new JLabel(image));
-            panel.add(row.getPreview(), "w 56!, h 56!");
+            panel.add(thumb);
             panel.add(row.getChoose(), "wrap");
         }
         updateImageRows();

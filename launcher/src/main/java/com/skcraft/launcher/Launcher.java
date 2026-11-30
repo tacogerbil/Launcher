@@ -341,6 +341,24 @@ public final class Launcher {
     }
 
     /**
+     * Get the Markdown news URL (property {@code newsMarkdownUrl}, formatted like {@code newsUrl}).
+     *
+     * @return the URL, or null if none is configured (or it is malformed)
+     */
+    public URL getNewsMarkdownURL() {
+        String template = getProperties().getProperty("newsMarkdownUrl");
+        if (template == null || template.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return HttpRequest.url(String.format(template.trim(), URLEncoder.encode(getVersion(), "UTF-8")));
+        } catch (UnsupportedEncodingException | RuntimeException e) {
+            log.log(Level.WARNING, "Bad newsMarkdownUrl: " + template, e);
+            return null;
+        }
+    }
+
+    /**
      * Get the packages URL.
      *
      * @return the packages URL

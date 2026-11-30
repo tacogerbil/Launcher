@@ -33,12 +33,8 @@ public class SettingsStore {
         return MAPPER.readValue(file, BrandingSettings.class);
     }
 
-    /** Saves the settings, creating the folder if needed. */
+    /** Saves the settings atomically, creating the folder if needed. */
     public void save(BrandingSettings settings) throws IOException {
-        File dir = file.getParentFile();
-        if (!dir.isDirectory() && !dir.mkdirs()) {
-            throw new IOException("Cannot create " + dir);
-        }
-        MAPPER.writeValue(file, settings);
+        SafeWrite.replace(file, temp -> MAPPER.writeValue(temp, settings));
     }
 }

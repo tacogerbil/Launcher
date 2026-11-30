@@ -16,11 +16,20 @@ public class FancyBackgroundPanel extends JPanel {
     private Image background;
 
     public FancyBackgroundPanel() {
+        background = loadBackground();
+    }
+
+    private static Image loadBackground() {
         try {
-            background = ImageIO.read(FancyBackgroundPanel.class.getResourceAsStream("launcher_bg.jpg"));
-        } catch (IOException e) {
-            background = null;
+            return ImageIO.read(FancyBackgroundPanel.class.getResourceAsStream("launcher_bg.jpg"));
+        } catch (IOException | RuntimeException e) {
+            return null;
         }
+    }
+
+    /** The background picture, or null if it could not be read. Also the default card picture. */
+    public Image getBackgroundImage() {
+        return background;
     }
 
     @Override

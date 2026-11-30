@@ -1,0 +1,117 @@
+package com.skcraft.launcher.fancy;
+
+import com.skcraft.launcher.FancyBackgroundPanel;
+import com.skcraft.launcher.Instance;
+import com.skcraft.launcher.Launcher;
+import com.skcraft.launcher.swing.InstanceTableModel;
+
+import javax.swing.AbstractAction;
+import javax.swing.JComponent;
+import javax.swing.KeyStroke;
+import java.awt.Component;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
+
+/**
+ * The Fancy main window content: the pack card carousel on top, the news box below and the action bar at the
+ * bottom, over the Fancy background. Sizes follow the window height (see {@link UiScale}).
+ */
+public final class FancyMainPanel extends FancyBackgroundPanel {
+
+    private final CardCarousel carousel;
+    private final NewsBox news;
+    private final ActionBar bar;
+    private final FancyActions actions;
+    private double appliedScale = -1;
+
+    /**
+     * Creates the panel and starts loading the news.
+     *
+     * @param launcher the launcher
+     * @param model the same table model the Classic window uses; the carousel follows its changes
+     * @param actions what to do when the user launches, opens a menu, etc.
+     */
+    public FancyMainPanel(Launcher launcher, InstanceTableModel model, FancyActions actions) {
+        this.actions = actions;
+        setLayout(null);
+        setFocusable(true);
+        carousel = new CardCarousel(launcher.getInstances(), model, new CarouselListener() {
+            @Override
+            public void launchRequested(Instance instance) {
+                FancyMainPanel.this.actions.launch(instance);
+            }
+
+            @Override
+            public void menuRequested(Component component, int x, int y, Instance instance) {
+                FancyMainPanel.this.actions.showMenu(component, x, y, instance);
+            }
+        });
+        carousel.setCardArt(CardArt.constant(getBackgroundImage()));
+        news = new NewsBox(launcher);
+        bar = new ActionBar(actions::refresh, actions::showOptions, this::launchSelected, actions::selfUpdate);
+        add(carousel);
+        add(news);
+        add(bar);
+        installKeys();
+        news.reload();
+    }
+
+    /** Sets where the card pictures come from (per-pack pictures plug in here). */
+    public void setCardArt(CardArt art) {
+        carousel.setCardArt(art);
+    }
+
+    /** Whether "Download modpack updates" is ticked. */
+    public boolean isUpdatePermitted() {
+        return bar.isUpdatePermitted();
+    }
+
+    /** Shows or hides the Update launcher button. */
+    public void setSelfUpdateVisible(boolean visible) {
+        bar.setSelfUpdateVisible(visible);
+    }
+
+    /** Reloads the news box. */
+    public void reloadNews() {
+        news.reload();
+    }
+
+    private void launchSelected() {
+        Instance selected = carousel.getSelectedInstance();
+        if (selected != null) {
+            actions.launch(selected);
+        }
+    }
+
+    private void installKeys() {
+        bind("LEFT", () -> carousel.move(-1));
+        bind("RIGHT", () -> carousel.move(1));
+        bind("ENTER", this::launchSelected);
+        bind("PAGE_UP", () -> news.scrollPage(-1));
+        bind("PAGE_DOWN", () -> news.scrollPage(1));
+    }
+
+    private void bind(String key, final Runnable action) {
+        getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key), key);
+        getActionMap().put(key, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                action.run();
+            }
+        });
+    }
+
+    @Override
+    public void doLayout() {
+        MainGeometry geometry = MainGeometry.compute(getWidth(), getHeight());
+        double scale = UiScale.forHeight(getHeight());
+        if (scale != appliedScale) {
+            appliedScale = scale;
+            news.applyScale(scale);
+            bar.applyScale(scale);
+        }
+        carousel.setBounds(geometry.carousel);
+        news.setBounds(geometry.news);
+        bar.setBounds(geometry.bar);
+    }
+}

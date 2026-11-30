@@ -16,6 +16,7 @@ import com.skcraft.launcher.launch.LaunchOptions.UpdatePolicy;
 import com.skcraft.launcher.swing.*;
 import com.skcraft.launcher.util.SharedLocale;
 import com.skcraft.launcher.util.SwingExecutor;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.extern.java.Log;
@@ -41,10 +42,12 @@ import static com.skcraft.launcher.util.SharedLocale.tr;
 @Log
 public class LauncherFrame extends JFrame {
 
+    @Getter(AccessLevel.PROTECTED)
     private final Launcher launcher;
 
     @Getter
     private final InstanceTable instancesTable = new InstanceTable();
+    @Getter(AccessLevel.PROTECTED)
     private final InstanceTableModel instancesModel;
     @Getter
     private final JScrollPane instanceScroll = new JScrollPane(instancesTable);
@@ -83,7 +86,8 @@ public class LauncherFrame extends JFrame {
         });
     }
 
-    private void initComponents() {
+    /** Builds the frame's content. Subclasses with a different look replace this entirely. */
+    protected void initComponents() {
         JPanel container = createContainerPanel();
         container.setLayout(new MigLayout("fill, insets dialog", "[][]push[][]", "[grow][]"));
 
@@ -131,9 +135,7 @@ public class LauncherFrame extends JFrame {
         refreshButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                loadInstances();
-                launcher.getUpdateManager().checkForUpdate(LauncherFrame.this);
-                webView.browse(launcher.getNewsURL(), false);
+                refresh();
             }
         });
 
@@ -172,6 +174,18 @@ public class LauncherFrame extends JFrame {
         });
     }
 
+    /** Reloads the instance list, checks for a launcher update and reloads the news. */
+    protected void refresh() {
+        loadInstances();
+        launcher.getUpdateManager().checkForUpdate(this);
+        refreshNews();
+    }
+
+    /** Reloads the news shown in the window. */
+    protected void refreshNews() {
+        webView.browse(launcher.getNewsURL(), false);
+    }
+
     protected JPanel createContainerPanel() {
         return new JPanel();
     }
@@ -193,7 +207,7 @@ public class LauncherFrame extends JFrame {
      * @param y mouse Y
      * @param selected the selected instance, possibly null
      */
-    private void popupInstanceMenu(Component component, int x, int y, final Instance selected) {
+    protected void popupInstanceMenu(Component component, int x, int y, final Instance selected) {
         JPopupMenu popup = new JPopupMenu();
         JMenuItem menuItem;
 
@@ -202,7 +216,7 @@ public class LauncherFrame extends JFrame {
             menuItem.addActionListener(new ActionListener() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
-                    launch();
+                    launch(selected);
                 }
             });
             popup.add(menuItem);
@@ -255,7 +269,7 @@ public class LauncherFrame extends JFrame {
                         @Override
                         public void actionPerformed(ActionEvent e) {
                             selected.setUpdatePending(true);
-                            launch();
+                            launch(selected);
                             instancesModel.update();
                         }
                     });
@@ -314,7 +328,7 @@ public class LauncherFrame extends JFrame {
         }, SwingExecutor.INSTANCE);
     }
 
-    private void confirmHardUpdate(Instance instance) {
+    private void confirmHardUpdate(final Instance instance) {
         if (!SwingHelper.confirmDialog(this, SharedLocale.tr("instance.confirmHardUpdate"), SharedLocale.tr("confirmTitle"))) {
             return;
         }
@@ -325,13 +339,14 @@ public class LauncherFrame extends JFrame {
         future.addListener(new Runnable() {
             @Override
             public void run() {
-                launch();
+                launch(instance);
                 instancesModel.update();
             }
         }, SwingExecutor.INSTANCE);
     }
 
-    private void loadInstances() {
+    /** Reloads the instance list from disk and the server, with a progress dialog. */
+    protected void loadInstances() {
         ObservableFuture<InstanceList> future = launcher.getInstanceTasks().reloadInstances(this);
 
         future.addListener(new Runnable() {
@@ -349,15 +364,28 @@ public class LauncherFrame extends JFrame {
         SwingHelper.addErrorDialogCallback(this, future);
     }
 
-    private void showOptions() {
+    /** Opens the launcher options dialog. */
+    protected void showOptions() {
         ConfigurationDialog configDialog = new ConfigurationDialog(this, launcher);
         configDialog.setVisible(true);
     }
 
-    private void launch() {
-        boolean permitUpdate = updateCheck.isSelected();
-        Instance instance = launcher.getInstances().get(instancesTable.getSelectedRow());
+    /** Whether the user allows modpack updates to be downloaded on launch. */
+    protected boolean isUpdatePermitted() {
+        return updateCheck.isSelected();
+    }
 
+    private void launch() {
+        launch(launcher.getInstances().get(instancesTable.getSelectedRow()));
+    }
+
+    /**
+     * Launches the given instance (updating it first if allowed, see {@link #isUpdatePermitted()}).
+     *
+     * @param instance the instance to launch
+     */
+    protected void launch(Instance instance) {
+        boolean permitUpdate = isUpdatePermitted();
         LaunchOptions options = new LaunchOptions.Builder()
                 .setInstance(instance)
                 .setListener(new LaunchListenerImpl(this))

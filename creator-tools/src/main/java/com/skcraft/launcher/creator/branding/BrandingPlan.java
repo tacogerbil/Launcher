@@ -64,6 +64,7 @@ public final class BrandingPlan {
         props.put("launcherShortname", p.getShortName());
         props.put("offlinePlayerName", p.getOfflinePlayerName());
         props.put("newsUrl", formatSafe(uploadUrl) + "/news.html?version=%s");
+        props.put("newsMarkdownUrl", formatSafe(uploadUrl) + "/news.md?version=%s");
         props.put("packageListUrl", formatSafe(uploadUrl) + "/" + listingFile + "?key=%s");
         props.put("selfUpdateUrl", uploadUrl + "/" + edition.latestFileName());
         edits.put(LAUNCHER_PROPERTIES, propertiesEdit(props));
