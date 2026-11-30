@@ -18,6 +18,7 @@ import com.skcraft.launcher.auth.Session;
 import com.skcraft.launcher.install.ZipExtract;
 import com.skcraft.launcher.launch.runtime.JavaRuntime;
 import com.skcraft.launcher.launch.runtime.JavaRuntimeFinder;
+import com.skcraft.launcher.launch.runtime.download.JavaRuntimeInstaller;
 import com.skcraft.launcher.model.minecraft.*;
 import com.skcraft.launcher.persistence.Persistence;
 import com.skcraft.launcher.util.Environment;
@@ -39,6 +40,7 @@ import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.function.BiPredicate;
+import java.util.logging.Level;
 
 import static com.skcraft.launcher.LauncherUtils.checkInterrupted;
 import static com.skcraft.launcher.util.SharedLocale.tr;
@@ -172,6 +174,43 @@ public class Runner implements Callable<Process>, ProgressObservable {
         instance.modify(builder);
     }
 
+    /**
+     * Pick a runtime when the instance has no explicit one: an installed match for the manifest's Java
+     * version, else a download of Mojang's runtime, else the configured runtime (null means PATH java).
+     * A failed download never blocks the launch.
+     */
+    private JavaRuntime autoSelectRuntime() throws InterruptedException {
+        JavaVersion target = versionManifest.getJavaVersion();
+        if (target == null) {
+            return config.getJavaRuntime();
+        }
+
+        File baseDir = launcher.getBaseDir();
+        Optional<JavaRuntime> found = JavaRuntimeFinder.findBestJavaRuntime(target, baseDir);
+        if (found.isPresent()) {
+            return found.get();
+        }
+
+        JavaRuntime configured = config.getJavaRuntime();
+        if ((configured != null && configured.getMajorVersion() == target.getMajorVersion())
+                || Strings.isNullOrEmpty(target.getComponent())) {
+            return configured;
+        }
+
+        JavaRuntimeInstaller installer = new JavaRuntimeInstaller(baseDir, launcher.getTemporaryDir());
+        progress = installer;
+        try {
+            Optional<JavaRuntime> installed = installer.install(target.getComponent(), target.getMajorVersion(),
+                    environment);
+            if (installed.isPresent()) {
+                return installed.get();
+            }
+        } catch (IOException | RuntimeException e) {
+            log.log(Level.WARNING, "Could not download Java runtime " + target.getComponent(), e);
+        }
+        return configured;
+    }
+
     private void verifyJavaRuntime() {
         JavaRuntime pickedRuntime = builder.getRuntime();
         JavaVersion targetVersion = versionManifest.getJavaVersion();
@@ -241,7 +280,7 @@ public class Runner implements Callable<Process>, ProgressObservable {
      *
      * @throws IOException on I/O error
      */
-    private void addJvmArgs() throws IOException, LauncherException {
+    private void addJvmArgs() throws IOException, LauncherException, InterruptedException {
         Optional<MemorySettings> memorySettings = Optional.ofNullable(instance.getSettings().getMemorySettings());
 
         int minMemory = memorySettings
@@ -278,11 +317,10 @@ public class Runner implements Callable<Process>, ProgressObservable {
         builder.setMaxMemory(maxMemory);
         builder.setPermGen(permGen);
 
-        JavaRuntime selectedRuntime = Optional.ofNullable(instance.getSettings().getRuntime())
-                .orElseGet(() -> Optional.ofNullable(versionManifest.getJavaVersion())
-                        .flatMap(JavaRuntimeFinder::findBestJavaRuntime)
-                        .orElse(config.getJavaRuntime())
-                );
+        JavaRuntime selectedRuntime = instance.getSettings().getRuntime();
+        if (selectedRuntime == null) {
+            selectedRuntime = autoSelectRuntime();
+        }
 
         // Builder defaults to the PATH `java` if the runtime is null
         builder.setRuntime(selectedRuntime);

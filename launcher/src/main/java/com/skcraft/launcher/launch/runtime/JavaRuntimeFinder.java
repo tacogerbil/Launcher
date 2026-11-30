@@ -28,6 +28,16 @@ public final class JavaRuntimeFinder {
      * @return List of available Java runtimes sorted by newest first
      */
     public static List<JavaRuntime> getAvailableRuntimes() {
+        return getAvailableRuntimes(null);
+    }
+
+    /**
+     * Get all available Java runtimes, also scanning a launcher base directory
+     * (where downloaded runtimes live, see {@code <baseDir>/runtime/}).
+     * @param launcherBaseDir extra launcher directory to scan, may be null
+     * @return List of available Java runtimes sorted by newest first
+     */
+    public static List<JavaRuntime> getAvailableRuntimes(File launcherBaseDir) {
         Environment env = Environment.getInstance();
         PlatformRuntimeFinder runtimeFinder = getRuntimeFinder(env);
 
@@ -36,8 +46,11 @@ public final class JavaRuntimeFinder {
         }
 
         // Add Minecraft javas
-        List<JavaRuntime> mcRuntimes = MinecraftJavaFinder.scanLauncherDirectories(env,
-                runtimeFinder.getLauncherDirectories(env));
+        Set<File> launcherDirs = new HashSet<>(runtimeFinder.getLauncherDirectories(env));
+        if (launcherBaseDir != null) {
+            launcherDirs.add(launcherBaseDir);
+        }
+        List<JavaRuntime> mcRuntimes = MinecraftJavaFinder.scanLauncherDirectories(env, launcherDirs);
         Set<JavaRuntime> entries = new HashSet<>(mcRuntimes);
 
         // Add system Javas
@@ -58,7 +71,17 @@ public final class JavaRuntimeFinder {
      * @return Java runtime if available, empty Optional otherwise
      */
     public static Optional<JavaRuntime> findBestJavaRuntime(JavaVersion targetVersion) {
-        List<JavaRuntime> entries = getAvailableRuntimes();
+        return findBestJavaRuntime(targetVersion, null);
+    }
+
+    /**
+     * Find the best runtime for a given Java version, also scanning a launcher base directory
+     * @param targetVersion Version to match
+     * @param launcherBaseDir extra launcher directory to scan, may be null
+     * @return Java runtime if available, empty Optional otherwise
+     */
+    public static Optional<JavaRuntime> findBestJavaRuntime(JavaVersion targetVersion, File launcherBaseDir) {
+        List<JavaRuntime> entries = getAvailableRuntimes(launcherBaseDir);
 
         return entries.stream().sorted()
                 .filter(runtime -> runtime.getMajorVersion() == targetVersion.getMajorVersion())
