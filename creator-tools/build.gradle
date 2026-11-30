@@ -18,7 +18,25 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
 }
 
+// Template launcher jars bundled (named .bin because the shadow plugin would unpack anything ending in .jar) into Creator Tools; the "Build Launcher" feature brands copies of them.
+evaluationDependsOn(':launcher')
+evaluationDependsOn(':launcher-fancy')
+evaluationDependsOn(':launcher-bootstrap')
+
+def templatesDir = "$buildDir/generated/templates"
+
+task copyLauncherTemplates(type: Copy) {
+    from(project(':launcher-fancy').tasks.shadowJar) { rename { 'launcher-fancy.bin' } }
+    from(project(':launcher').tasks.shadowJar) { rename { 'launcher-classic.bin' } }
+    from(project(':launcher-bootstrap').tasks.shadowJar) { rename { 'bootstrap-template.bin' } }
+    from("$rootDir/sample-files/upload/packages.php") { rename { 'packages.php' } }
+    into "$templatesDir/com/skcraft/launcher/creator/templates"
+}
+
+sourceSets.main.resources.srcDir templatesDir
+
 processResources {
+    dependsOn copyLauncherTemplates
     filesMatching('**/*.properties') {
         filter {
             it.replace('${project.version}', project.version)

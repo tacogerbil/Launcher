@@ -21,6 +21,8 @@ dependencies {
 
     implementation 'com.googlecode.plist:dd-plist:1.23'
     implementation 'net.java.dev.jna:jna-platform:5.11.0'
+
+    testImplementation 'junit:junit:4.13.2'
 }
 
 processResources {
@@ -31,8 +33,17 @@ processResources {
     }
 }
 
+// Both jar and shadowJar wrote launcher-<version>.jar and jar ran last, overwriting the shadow jar (no dependencies).
+jar {
+    archiveClassifier.set("plain")
+}
+
 shadowJar {
     archiveClassifier.set("")
+    // Needed for java -jar (the java-library plugin keeps the application plugin from adding it).
+    manifest {
+        attributes 'Main-Class': application.mainClassName
+    }
 }
 
 build {

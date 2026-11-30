@@ -370,6 +370,10 @@ public class PackManagerController {
 
         frame.getImportThirdPartyPackMenuItem().addActionListener(event -> new PackImportController(this, frame).start());
 
+        LauncherBrandingController branding = new LauncherBrandingController(this, frame);
+        frame.getLauncherSettingsMenuItem().addActionListener(event -> branding.editSettings());
+        frame.getBuildLauncherMenuItem().addActionListener(event -> branding.build());
+
         frame.getRemovePackItem().addActionListener(e -> {
             Optional<Pack> optional = getSelectedPack(false);
 
