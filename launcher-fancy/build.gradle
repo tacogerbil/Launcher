@@ -11,7 +11,7 @@ application {
 repositories {
     maven {
         name = 'bbkr.space maven'
-        url = 'https://server.bbkr.space/artifactory/libs-snapshot'
+        url = 'https://alexiil.uk/mirrors/server.bbkr.space/maven-snapshot'
     }
 }
 
