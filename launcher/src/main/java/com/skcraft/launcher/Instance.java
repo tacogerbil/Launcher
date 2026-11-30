@@ -37,6 +37,7 @@ public class Instance implements Comparable<Instance> {
 
     @JsonIgnore private File dir;
     @JsonIgnore private URL manifestURL;
+    @JsonIgnore private URL cardImageURL;
     @JsonIgnore private int priority;
     @JsonIgnore private boolean selected;
     @JsonIgnore private boolean local;

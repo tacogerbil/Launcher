@@ -9,8 +9,8 @@ import java.util.List;
 /** Pure: where each card of the carousel sits. The selected card is centred and larger; the others peek in at the sides. */
 public final class CarouselGeometry {
 
-    private static final double ASPECT = 1.2;
-    private static final double SELECTED_HEIGHT = 0.86;
+    private static final double ASPECT = 16.0 / 9.0;
+    private static final double SELECTED_HEIGHT = 0.9;
     private static final double SIDE_SCALE = 0.78;
     private static final double GAP = 0.05;
 

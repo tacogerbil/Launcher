@@ -25,12 +25,12 @@ final class PillToggle extends JCheckBox {
 
     /** Resizes the font and the toggle for the given UI scale. */
     void applyScale(double scale) {
-        setFont(Glass.font(java.awt.Font.PLAIN, (float) (14 * scale)));
-        box = UiScale.px(18, scale);
+        setFont(Glass.font(java.awt.Font.PLAIN, (float) (12.5 * scale)));
+        box = UiScale.px(15, scale);
         gap = UiScale.px(8, scale);
         FontMetrics fm = getFontMetrics(getFont());
-        int width = UiScale.px(16, scale) * 2 + box + gap + fm.stringWidth(getText());
-        setPreferredSize(new Dimension(width, UiScale.px(40, scale)));
+        int width = UiScale.px(12, scale) * 2 + box + gap + fm.stringWidth(getText());
+        setPreferredSize(new Dimension(width, UiScale.px(32, scale)));
         revalidate();
     }
 

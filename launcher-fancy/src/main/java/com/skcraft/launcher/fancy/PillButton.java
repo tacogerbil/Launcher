@@ -26,10 +26,10 @@ final class PillButton extends JButton {
 
     /** Resizes the font and the button for the given UI scale. */
     void applyScale(double scale) {
-        setFont(Glass.font(primary ? java.awt.Font.BOLD : java.awt.Font.PLAIN, (float) (15 * scale * (primary ? 1.15 : 1))));
+        setFont(Glass.font(primary ? java.awt.Font.BOLD : java.awt.Font.PLAIN, (float) (12.5 * scale * (primary ? 1.15 : 1))));
         FontMetrics fm = getFontMetrics(getFont());
-        int padX = UiScale.px(primary ? 34 : 20, scale);
-        int height = UiScale.px(primary ? 46 : 40, scale);
+        int padX = UiScale.px(primary ? 24 : 14, scale);
+        int height = UiScale.px(primary ? 38 : 32, scale);
         setPreferredSize(new Dimension(fm.stringWidth(getText()) + 2 * padX, height));
         revalidate();
     }

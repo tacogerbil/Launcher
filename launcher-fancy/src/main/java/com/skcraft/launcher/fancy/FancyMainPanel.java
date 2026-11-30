@@ -11,6 +11,8 @@ import javax.swing.KeyStroke;
 import java.awt.Component;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 /**
  * The Fancy main window content: the pack card carousel on top, the news box below and the action bar at the
@@ -46,7 +48,8 @@ public final class FancyMainPanel extends FancyBackgroundPanel {
                 FancyMainPanel.this.actions.showMenu(component, x, y, instance);
             }
         });
-        carousel.setCardArt(CardArt.constant(getBackgroundImage()));
+        carousel.setCardArt(new CardImageCache(CardArt.constant(getBackgroundImage()), new HttpCardFetcher(),
+                cardLoader(), carousel::repaint));
         news = new NewsBox(launcher);
         bar = new ActionBar(actions::refresh, actions::showOptions, this::launchSelected, actions::selfUpdate);
         add(carousel);
@@ -54,6 +57,15 @@ public final class FancyMainPanel extends FancyBackgroundPanel {
         add(bar);
         installKeys();
         news.reload();
+    }
+
+    /** One daemon thread for downloading card pictures, so the Swing thread never waits on the network. */
+    private static Executor cardLoader() {
+        return Executors.newSingleThreadExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "card-images");
+            thread.setDaemon(true);
+            return thread;
+        });
     }
 
     /** Sets where the card pictures come from (per-pack pictures plug in here). */
@@ -104,7 +116,7 @@ public final class FancyMainPanel extends FancyBackgroundPanel {
     @Override
     public void doLayout() {
         MainGeometry geometry = MainGeometry.compute(getWidth(), getHeight());
-        double scale = UiScale.forHeight(getHeight());
+        double scale = UiScale.forSize(getWidth(), getHeight());
         if (scale != appliedScale) {
             appliedScale = scale;
             news.applyScale(scale);

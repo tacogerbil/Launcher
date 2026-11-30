@@ -81,7 +81,7 @@ final class MarkdownNewsView extends JPanel {
         int side = UiScale.px(30, scale);
         up.setSide(side);
         down.setSide(side);
-        int pt = Math.max(10, UiScale.px(15, scale));
+        int pt = Math.max(10, UiScale.px(13, scale));
         if (pt != fontPt) {
             fontPt = pt;
             render();

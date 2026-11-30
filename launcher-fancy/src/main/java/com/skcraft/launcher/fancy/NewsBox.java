@@ -88,10 +88,10 @@ final class NewsBox extends JPanel {
 
     /** Resizes the title, margins and text for the given UI scale. */
     void applyScale(double scale) {
-        title.setFont(Glass.font(java.awt.Font.BOLD, (float) (20 * scale)));
-        int pad = UiScale.px(16, scale);
-        setBorder(BorderFactory.createEmptyBorder(UiScale.px(12, scale), pad, pad, UiScale.px(12, scale)));
-        title.setBorder(BorderFactory.createEmptyBorder(0, 0, UiScale.px(6, scale), 0));
+        title.setFont(Glass.font(java.awt.Font.BOLD, (float) (17 * scale)));
+        int pad = UiScale.px(12, scale);
+        setBorder(BorderFactory.createEmptyBorder(UiScale.px(8, scale), pad, pad, UiScale.px(10, scale)));
+        title.setBorder(BorderFactory.createEmptyBorder(0, 0, UiScale.px(2, scale), 0));
         loading.setFont(Glass.font(java.awt.Font.PLAIN, (float) (14 * scale)));
         arc = UiScale.px(26, scale);
         markdown.applyScale(scale);

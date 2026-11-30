@@ -8,6 +8,7 @@ package com.skcraft.launcher;
 
 import com.skcraft.concurrency.DefaultProgress;
 import com.skcraft.concurrency.ProgressObservable;
+import com.skcraft.launcher.model.modpack.CardImages;
 import com.skcraft.launcher.model.modpack.ManifestInfo;
 import com.skcraft.launcher.model.modpack.PackageList;
 import com.skcraft.launcher.persistence.Persistence;
@@ -99,6 +100,14 @@ public class InstanceList {
         Collections.sort(instances);
     }
 
+    private static URL cardUrl(URL packagesURL, String name) {
+        try {
+            return concat(packagesURL, CardImages.relativePath(name));
+        } catch (java.net.MalformedURLException e) {
+            return null;
+        }
+    }
+
     public final class Enumerator implements Callable<InstanceList>, ProgressObservable {
         private ProgressObservable progress = new DefaultProgress(-1, null);
 
@@ -155,6 +164,7 @@ public class InstanceList {
                             instance.setPriority(manifest.getPriority());
                             URL url = concat(packagesURL, manifest.getLocation());
                             instance.setManifestURL(url);
+                            instance.setCardImageURL(cardUrl(packagesURL, instance.getName()));
 
                             log.info("(" + instance.getName() + ").setManifestURL(" + url + ")");
 
@@ -179,6 +189,7 @@ public class InstanceList {
                         instance.setPriority(manifest.getPriority());
                         instance.setSelected(false);
                         instance.setManifestURL(concat(packagesURL, manifest.getLocation()));
+                        instance.setCardImageURL(cardUrl(packagesURL, instance.getName()));
                         instance.setUpdatePending(true);
                         instance.setLocal(false);
                         remote.add(instance);

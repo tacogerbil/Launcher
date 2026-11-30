@@ -24,6 +24,7 @@ import com.skcraft.launcher.auth.Session;
 import com.skcraft.launcher.builder.BuilderConfig;
 import com.skcraft.launcher.builder.FnPatternList;
 import com.skcraft.launcher.creator.Creator;
+import com.skcraft.launcher.creator.cards.CardPublisher;
 import com.skcraft.launcher.creator.controller.task.*;
 import com.skcraft.launcher.creator.dialog.AboutDialog;
 import com.skcraft.launcher.creator.dialog.*;
@@ -57,8 +58,10 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Level;
 import java.util.regex.Pattern;
 
+@lombok.extern.java.Log
 public class PackManagerController {
 
     private static final DateFormat VERSION_DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss");
@@ -678,6 +681,10 @@ public class PackManagerController {
         menuItem.addActionListener(e -> frame.getInstanceOptionsMenuItem().doClick());
         popup.add(menuItem);
 
+        menuItem = new JMenuItem("Card Image...");
+        menuItem.addActionListener(e -> editCardImage(pack));
+        popup.add(menuItem);
+
         menuItem = new JMenuItem("Build...");
         menuItem.addActionListener(e -> frame.getBuildMenuItem().doClick());
         popup.add(menuItem);
@@ -823,14 +830,41 @@ public class PackManagerController {
         if (options != null) {
             ConsoleFrame.showMessages();
             PackBuilder builder = new PackBuilder(pack, options.getDestDir(), options.getVersion(), options.getManifestFilename(), false, true);
-            Deferred<?> deferred = Deferreds.makeDeferred(executor.submit(builder), executor)
-                    .handleAsync(result -> {
+            Deferred<?> deferred = Deferreds.makeDeferred(executor.submit(() -> {
+                        builder.call();
+                        return publishCard(pack, options.getDestDir());
+                    }), executor)
+                    .handleAsync(cardWarning -> {
                         ConsoleFrame.hideMessages();
-                        SwingHelper.showMessageDialog(frame, "Successfully generated the package files.", "Success", null, JOptionPane.INFORMATION_MESSAGE);
+                        String message = "Successfully generated the package files.";
+                        if (cardWarning != null) {
+                            message += "\n\n" + cardWarning;
+                        }
+                        SwingHelper.showMessageDialog(frame, message, "Success", null, JOptionPane.INFORMATION_MESSAGE);
                     }, ex -> {}, SwingExecutor.INSTANCE);
             ProgressDialog.showProgress(frame, deferred, builder, "Building modpack...", "Building modpack...");
             SwingHelper.addErrorDialogCallback(frame, deferred);
         }
+    }
+
+    /** Copies the pack's card picture next to the build. Never fails the build: returns a warning text instead. */
+    private String publishCard(Pack pack, File destDir) {
+        String name = pack.isLoaded() ? pack.getCachedConfig().getName() : null;
+        if (Strings.isNullOrEmpty(name)) {
+            return null;
+        }
+        try {
+            CardPublisher.publish(pack.getDirectory(), destDir, name);
+            return null;
+        } catch (IOException e) {
+            log.log(Level.WARNING, "Could not copy the card image", e);
+            return "The modpack was built, but its card image could not be copied: " + e.getMessage();
+        }
+    }
+
+    private void editCardImage(Pack pack) {
+        String name = pack.isLoaded() ? pack.getCachedConfig().getName() : pack.getDirectory().getName();
+        new CardImageDialog(frame, name, pack.getDirectory()).setVisible(true);
     }
 
     private void showProblems(List<Problem> problems) {

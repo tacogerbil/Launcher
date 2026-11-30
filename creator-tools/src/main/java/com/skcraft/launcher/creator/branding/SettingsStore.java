@@ -37,4 +37,25 @@ public class SettingsStore {
     public void save(BrandingSettings settings) throws IOException {
         SafeWrite.replace(file, temp -> MAPPER.writeValue(temp, settings));
     }
+
+    /** The remembered image folder, or "" if none is saved yet. */
+    public String lastImageDir() {
+        try {
+            return file.isFile() ? load("").getLastImageDir() : "";
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    /**
+     * Remembers the folder an image was picked from. Does nothing until the settings file exists, so the first save
+     * of Launcher Settings can still offer its guess for the site address.
+     */
+    public void rememberImageDir(String dir) throws IOException {
+        if (file.isFile()) {
+            BrandingSettings settings = load("");
+            settings.setLastImageDir(dir);
+            save(settings);
+        }
+    }
 }

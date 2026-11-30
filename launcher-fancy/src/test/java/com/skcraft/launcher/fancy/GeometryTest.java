@@ -21,7 +21,7 @@ public class GeometryTest {
         for (CarouselGeometry.Slot s : slots) {
             assertTrue(s.isSelected() || s.getBounds().width < last.getBounds().width);
         }
-        assertEquals(5, slots.size());
+        assertEquals(3, slots.size()); // 16:9 cards: selected + one each side
     }
 
     @Test
@@ -63,7 +63,9 @@ public class GeometryTest {
     public void scaleFollowsHeightWithinLimits() {
         assertEquals(1.0, UiScale.forHeight(800), 0.001);
         assertEquals(1.35, UiScale.forHeight(1080), 0.001);
-        assertEquals(0.8, UiScale.forHeight(100), 0.001);
+        assertEquals(0.65, UiScale.forHeight(100), 0.001);
+        assertEquals(0.65, UiScale.forSize(640, 800), 0.001);
+        assertEquals(1.0, UiScale.forSize(1920, 800), 0.001);
         assertEquals(2.4, UiScale.forHeight(5000), 0.001);
     }
 }
