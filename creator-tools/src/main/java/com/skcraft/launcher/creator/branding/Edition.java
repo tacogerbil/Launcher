@@ -43,6 +43,11 @@ public class Edition {
         return main ? "latest.json" : "latest-" + style.getId() + ".json";
     }
 
+    /** File name stem shared by this edition's jars and packages, e.g. "Pack" or "Pack-classic". */
+    public String baseName(String jarName) {
+        return suffixed(jarName, "-");
+    }
+
     /** Short name used for this edition's home folders, so editions on one PC stay apart. */
     public String homeName(String shortName) {
         return suffixed(shortName, "-");

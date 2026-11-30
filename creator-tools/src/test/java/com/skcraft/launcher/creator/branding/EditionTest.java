@@ -31,6 +31,12 @@ public class EditionTest {
     }
 
     @Test
+    public void packageBaseNameFollowsEdition() {
+        assertEquals("Pack", new Edition(LauncherStyle.FANCY, true).baseName("Pack"));
+        assertEquals("Pack-classic", new Edition(LauncherStyle.CLASSIC, false).baseName("Pack"));
+    }
+
+    @Test
     public void otherEditionsAreSuffixed() {
         Edition other = new Edition(LauncherStyle.CLASSIC, false);
         assertEquals("Pack-classic.jar", other.launcherJarName("Pack"));

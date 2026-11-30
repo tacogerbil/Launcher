@@ -3,6 +3,7 @@ package com.skcraft.launcher.creator.branding;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.skcraft.concurrency.ProgressObservable;
+import com.skcraft.launcher.creator.branding.packages.JavaPackager;
 import com.skcraft.launcher.creator.model.swing.ListingType;
 import org.apache.commons.io.IOUtils;
 
@@ -41,11 +42,20 @@ public class LauncherBuilder implements Callable<BuildResult>, ProgressObservabl
     private final Map<String, byte[]> overrides;
     private final Function<LauncherStyle, Templates> templatesFor;
     private final Supplier<LocalDateTime> clock;
+    private final JavaPackager packager;
     private volatile String status = "Starting...";
 
     public LauncherBuilder(BrandingProfile profile, BrandingSettings settings, File uploadDir,
             ListingType listingType, Map<String, byte[]> overrides, Function<LauncherStyle, Templates> templatesFor,
             Supplier<LocalDateTime> clock) {
+        this(profile, settings, uploadDir, listingType, overrides, templatesFor, clock, null);
+    }
+
+    /** As above, and also builds the Java-included packages the profile asks for (packager may be null: none). */
+    public LauncherBuilder(BrandingProfile profile, BrandingSettings settings, File uploadDir,
+            ListingType listingType, Map<String, byte[]> overrides, Function<LauncherStyle, Templates> templatesFor,
+            Supplier<LocalDateTime> clock, JavaPackager packager) {
+        this.packager = packager;
         this.rawProfile = profile;
         this.settings = settings;
         this.uploadDir = uploadDir;
@@ -65,7 +75,12 @@ public class LauncherBuilder implements Callable<BuildResult>, ProgressObservabl
         List<EditionResult> results = new ArrayList<>();
         for (Edition edition : Edition.of(profile)) {
             status = "Building " + edition.getStyle().getLabel() + " edition...";
-            results.add(buildEdition(profile, edition, version, uploadUrl, now, log));
+            EditionResult result = buildEdition(profile, edition, version, uploadUrl, now, log);
+            results.add(result);
+            if (packager != null) {
+                packager.build(profile, edition, result.getBootstrapJar(), result.getBootstrapJar().getParentFile(),
+                        now, log, text -> status = text);
+            }
         }
         status = "Writing web files...";
         writeWebFiles(profile, results, version, log);

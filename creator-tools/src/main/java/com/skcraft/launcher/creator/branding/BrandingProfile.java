@@ -30,6 +30,10 @@ public class BrandingProfile {
     private List<LauncherStyle> styles = new ArrayList<>(Collections.singletonList(LauncherStyle.DEFAULT));
     /** The edition that keeps the original file names (and so keeps self-updating installed bootstraps). */
     private LauncherStyle mainStyle = LauncherStyle.DEFAULT;
+    /** Also build a Windows zip that carries its own Java (one download for players, nothing to install). */
+    private boolean javaPackageWindows = true;
+    /** Also build a Linux / SteamOS tar.gz that carries its own Java. */
+    private boolean javaPackageLinux = true;
     /** Public URL of the workspace's _upload folder. Blank means "derive it from the site URL". */
     private String uploadUrl = "";
 

@@ -18,7 +18,7 @@ import static com.skcraft.launcher.LauncherUtils.checkInterrupted;
  * creates links, and makes sure a {@code release} file exists.
  */
 @Log
-final class RuntimeStager {
+public final class RuntimeStager {
 
     private RuntimeStager() {
     }
@@ -85,7 +85,7 @@ final class RuntimeStager {
      * @param installDir the install directory
      * @return the runtime root
      */
-    static File runtimeRoot(File installDir) {
+    public static File runtimeRoot(File installDir) {
         File mac = new File(installDir, "jre.bundle/Contents/Home");
         return mac.isDirectory() ? mac : installDir;
     }

@@ -30,6 +30,8 @@ public class LauncherSettingsDialog extends JDialog {
     private final JTextField webRoot = new JTextField(28);
     private final JTextField launchersDir = new JTextField(28);
     private final Map<LauncherStyle, JCheckBox> styleBoxes = new LinkedHashMap<>();
+    private final JCheckBox packageWindows = new JCheckBox("Java-included package: Windows");
+    private final JCheckBox packageLinux = new JCheckBox("Linux / SteamOS");
     private final JComboBox<LauncherStyle> mainStyle = new JComboBox<>();
     private final List<OverrideRow> imageRows = new ArrayList<>();
     private final BrandingProfile profile;
@@ -85,6 +87,20 @@ public class LauncherSettingsDialog extends JDialog {
         panel.add(mainStyle);
         panel.add(new JLabel("Keeps the plain file names; others get a suffix"), "wrap");
         refreshMainChoices(profile.getMainStyle());
+        addPackageFields(panel);
+    }
+
+    private void addPackageFields(JPanel panel) {
+        packageWindows.setSelected(profile.isJavaPackageWindows());
+        packageLinux.setSelected(profile.isJavaPackageLinux());
+        JPanel boxes = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        boxes.add(packageWindows);
+        boxes.add(packageLinux);
+        panel.add(new JLabel("Packages"));
+        panel.add(boxes, "span 2, wrap");
+        panel.add(new JLabel(""));
+        panel.add(new JLabel("One zip / tar.gz per style that includes Java, so players install nothing"),
+                "span 2, wrap");
     }
 
     private List<LauncherStyle> checkedStyles() {
@@ -172,6 +188,8 @@ public class LauncherSettingsDialog extends JDialog {
     private void apply() {
         profile.setStyles(checkedStyles());
         profile.setMainStyle((LauncherStyle) mainStyle.getSelectedItem());
+        profile.setJavaPackageWindows(packageWindows.isSelected());
+        profile.setJavaPackageLinux(packageLinux.isSelected());
         profile.setDisplayName(displayName.getText());
         profile.setShortName(shortName.getText());
         profile.setOfflinePlayerName(playerName.getText());

@@ -2,6 +2,7 @@ plugins {
     id 'application'
     id "com.github.johnrengelman.shadow"
     id 'io.freefair.lombok'
+    id 'edu.sc.seis.launch4j'
 }
 
 version = "2.1.0-SNAPSHOT"
@@ -14,6 +15,7 @@ dependencies {
     implementation project(path: ':launcher-builder')
     implementation 'org.eclipse.jetty:jetty-server:9.3.1.v20150714'
     implementation 'com.jidesoft:jide-oss:3.6.18'
+    implementation 'org.apache.commons:commons-compress:1.21'
 
     testImplementation 'junit:junit:4.13.2'
 }
@@ -25,11 +27,37 @@ evaluationDependsOn(':launcher-bootstrap')
 
 def templatesDir = "$buildDir/generated/templates"
 
+// Windows launcher stub for the Java-included packages: a launch4j exe that starts bootstrap.jar (next to it) with the
+// JRE in the relative folder java/. It is generic (no pack data inside), so one stub is built here and each package
+// gets a renamed copy. The stub jar below is only a path placeholder for the plugin; dontWrapJar means it is not embedded.
+task stubJar(type: Jar) {
+    archiveFileName = 'bootstrap.jar'
+    destinationDirectory = file("$buildDir/launch4j-stub")
+}
+
+launch4j {
+    jarTask = tasks.stubJar
+    dontWrapJar = true
+    headerType = 'gui'
+    outfile = 'launcher-stub.exe'
+    libraryDir = '.'
+    chdir = '.'
+    bundledJrePath = 'java'
+    jreMinVersion = ''
+    requires64Bit = false
+    companyName = ''
+    fileDescription = 'Modpack launcher'
+    productName = 'Modpack launcher'
+    internalName = 'launcher'
+    copyright = 'SKCraft Launcher (LGPL)'
+}
+
 task copyLauncherTemplates(type: Copy) {
     from(project(':launcher-fancy').tasks.shadowJar) { rename { 'launcher-fancy.bin' } }
     from(project(':launcher').tasks.shadowJar) { rename { 'launcher-classic.bin' } }
     from(project(':launcher-bootstrap').tasks.shadowJar) { rename { 'bootstrap-template.bin' } }
     from("$rootDir/sample-files/upload/packages.php") { rename { 'packages.php' } }
+    from(createExe) { include "launcher-stub.exe"; rename { "launcher-stub.bin" } } // the generic Windows stub (see above)
     into "$templatesDir/com/skcraft/launcher/creator/templates"
 }
 

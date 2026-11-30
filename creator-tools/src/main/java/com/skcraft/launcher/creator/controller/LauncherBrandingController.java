@@ -13,6 +13,7 @@ import com.skcraft.launcher.creator.branding.ProfileStore;
 import com.skcraft.launcher.creator.branding.SettingsStore;
 import com.skcraft.launcher.creator.branding.LauncherStyle;
 import com.skcraft.launcher.creator.branding.Templates;
+import com.skcraft.launcher.creator.branding.packages.JavaPackager;
 import com.skcraft.launcher.creator.dialog.LauncherSettingsDialog;
 import com.skcraft.launcher.creator.dialog.PackManagerFrame;
 import com.skcraft.launcher.dialog.ProgressDialog;
@@ -75,7 +76,7 @@ public class LauncherBrandingController {
             BrandingUrls.uploadUrl(profile, settings, manager.getDistDir());
             LauncherBuilder builder = new LauncherBuilder(profile, settings, manager.getDistDir(),
                     manager.getWorkspace().getPackageListingType(), profiles.readOverrides(), Templates::bundled,
-                    LocalDateTime::now);
+                    LocalDateTime::now, new JavaPackager(manager.getWorkspaceDir(), Templates.bundledWindowsStub()));
             run(builder);
         } catch (BrandingException | IOException e) {
             SwingHelper.showErrorDialog(frame, e.getMessage(), "Build Launcher", e);

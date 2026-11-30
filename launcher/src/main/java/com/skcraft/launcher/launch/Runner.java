@@ -16,6 +16,7 @@ import com.skcraft.concurrency.ProgressObservable;
 import com.skcraft.launcher.*;
 import com.skcraft.launcher.auth.Session;
 import com.skcraft.launcher.install.ZipExtract;
+import com.skcraft.launcher.launch.runtime.CurrentJvm;
 import com.skcraft.launcher.launch.runtime.JavaRuntime;
 import com.skcraft.launcher.launch.runtime.JavaRuntimeFinder;
 import com.skcraft.launcher.launch.runtime.download.JavaRuntimeInstaller;
@@ -185,6 +186,11 @@ public class Runner implements Callable<Process>, ProgressObservable {
             return config.getJavaRuntime();
         }
 
+        JavaRuntime current = currentJvmIfMatching(target);
+        if (current != null) {
+            return current;
+        }
+
         File baseDir = launcher.getBaseDir();
         Optional<JavaRuntime> found = JavaRuntimeFinder.findBestJavaRuntime(target, baseDir);
         if (found.isPresent()) {
@@ -209,6 +215,22 @@ public class Runner implements Callable<Process>, ProgressObservable {
             log.log(Level.WARNING, "Could not download Java runtime " + target.getComponent(), e);
         }
         return configured;
+    }
+
+    /**
+     * The JVM running the launcher, if it has the major version the game needs. Launcher packages ship their own
+     * Java and start the launcher with it, so this stops a second copy being found or downloaded.
+     */
+    private static JavaRuntime currentJvmIfMatching(JavaVersion target) {
+        if (!CurrentJvm.hasMajor(System.getProperty("java.version"), target.getMajorVersion())) {
+            return null;
+        }
+        JavaRuntime current = JavaRuntimeFinder.getRuntimeFromPath(System.getProperty("java.home"));
+        if (current == null || current.getMajorVersion() != target.getMajorVersion()) {
+            return null;
+        }
+        log.info("Using the Java that runs the launcher: " + current.getDir());
+        return current;
     }
 
     private void verifyJavaRuntime() {

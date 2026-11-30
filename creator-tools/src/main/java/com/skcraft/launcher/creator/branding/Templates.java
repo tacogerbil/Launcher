@@ -18,4 +18,9 @@ public class Templates {
                 JarSource.classpath(BASE + "bootstrap-template.bin"),
                 JarSource.classpath(BASE + "packages.php"));
     }
+
+    /** The generic Windows launcher stub (launch4j exe) used by Java-included packages. */
+    public static JarSource bundledWindowsStub() {
+        return JarSource.classpath(BASE + "launcher-stub.bin");
+    }
 }
