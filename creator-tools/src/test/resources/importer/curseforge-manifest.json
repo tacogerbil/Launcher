@@ -1,0 +1,7 @@
+{"minecraft":{"version":"1.20.1","modLoaders":[{"id":"forge-47.4.0","primary":true}],"recommendedRam":10240},
+ "manifestType":"minecraftModpack","manifestVersion":1,"name":"Deceased Craft: Test","version":"5.10.16","author":"",
+ "files":[{"projectID":257814,"fileID":6383884,"required":true,"isLocked":false},
+          {"projectID":100,"fileID":200,"required":false,"isLocked":false},
+          {"projectID":101,"fileID":201,"required":true,"isLocked":false},
+          {"projectID":102,"fileID":202,"required":true,"isLocked":false}],
+ "overrides":"overrides"}

@@ -32,6 +32,7 @@ public class PackManagerFrame extends JFrame {
     @Getter private final JMenuItem newPackMenuItem = new JMenuItem("New Pack...");
     @Getter private final JMenuItem newPackAtLocationMenuItem = new JMenuItem("New Pack at Location...");
     @Getter private final JMenuItem importPackMenuItem = new JMenuItem("Add Existing Pack...");
+    @Getter private final JMenuItem importThirdPartyPackMenuItem = new JMenuItem("Import CurseForge/Modrinth Pack...");
     @Getter private final JMenuItem changePackLocationMenuItem = new JMenuItem("Change Pack Location...");
     @Getter private final JMenuItem refreshMenuItem = new JMenuItem("Reload Workspace");
     @Getter private final JMenuItem removePackItem = new JMenuItem("Remove Pack...");
@@ -138,6 +139,7 @@ public class PackManagerFrame extends JFrame {
         menu.add(newPackMenuItem);
         menu.add(newPackAtLocationMenuItem);
         menu.add(importPackMenuItem);
+        menu.add(importThirdPartyPackMenuItem);
         menu.addSeparator();
         menu.add(changePackLocationMenuItem);
         menu.add(removePackItem);

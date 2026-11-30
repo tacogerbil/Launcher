@@ -302,7 +302,7 @@ public class PackManagerController {
         }
     }
 
-    private void addDefaultConfig(BuilderConfig config) {
+    public static void addDefaultConfig(BuilderConfig config) {
         LaunchModifier launchModifier = new LaunchModifier();
         launchModifier.setFlags(ImmutableList.of("-Dfml.ignoreInvalidMinecraftCertificates=true"));
         config.setLaunchModifier(launchModifier);
@@ -367,6 +367,8 @@ public class PackManagerController {
         frame.getNewPackAtLocationMenuItem().addActionListener(e -> tryAddPackViaDirectory(true));
 
         frame.getImportPackMenuItem().addActionListener(event -> tryAddPackViaDirectory(false));
+
+        frame.getImportThirdPartyPackMenuItem().addActionListener(event -> new PackImportController(this, frame).start());
 
         frame.getRemovePackItem().addActionListener(e -> {
             Optional<Pack> optional = getSelectedPack(false);

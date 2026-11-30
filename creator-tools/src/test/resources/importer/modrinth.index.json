@@ -1,0 +1,6 @@
+{"game":"minecraft","formatVersion":1,"versionId":"1.7.31","name":"COBBLEVERSE","summary":"x",
+ "files":[
+  {"path":"mods/a.jar","hashes":{"sha1":"aaaa","sha512":"bbbb"},"env":{"client":"required","server":"required"},"downloads":["https://cdn.modrinth.com/data/x/a.jar"],"fileSize":1},
+  {"path":"shaderpacks/s.zip","hashes":{"sha1":"cccc"},"env":{"client":"optional","server":"unsupported"},"downloads":["https://cdn.modrinth.com/data/x/s.zip"],"fileSize":1},
+  {"path":"mods/serveronly.jar","hashes":{"sha1":"dddd"},"env":{"client":"unsupported","server":"required"},"downloads":["https://cdn.modrinth.com/data/x/so.jar"],"fileSize":1}],
+ "dependencies":{"fabric-loader":"0.18.4","minecraft":"1.21.1"}}
