@@ -225,7 +225,7 @@ public class ServerBuilderTest {
     @Test
     public void lookupFailureKeepsEverythingAndSaysSo() throws Exception {
         ImportPlan p = plan(null);
-        p.getDownloads().add(file("mods/a.jar", "https://cdn/a.jar", null));
+        p.getDownloads().add(file("mods/a.jar", "https://cdn/a.jar", sha1Of("https://cdn/a.jar")));
         SideLookup broken = h -> {
             throw new IOException("offline");
         };
@@ -236,6 +236,42 @@ public class ServerBuilderTest {
         assertTrue(o.render().contains("side lookup failed (offline)"));
         assertTrue(o.render().contains("1 side unknown"));
         assertTrue(new File(target, "eula.txt").isFile());
+    }
+
+    @Test
+    public void unverifiableDownloadsAreNotInstalledAndListed() throws Exception {
+        ImportPlan p = plan(null);
+        p.getDownloads().add(file("mods/nohash.jar", "https://cdn/nohash.jar", null));
+        p.getDownloads().add(file("mods/http.jar", "http://cdn/http.jar", sha1Of("http://cdn/http.jar")));
+        FakeHttp http = new FakeHttp();
+        File target = new File(tmp.getRoot(), "u");
+        ServerSetupOutcome o = new ServerBuilder(p, null, target, "java", true, new FakeRunner(), http,
+                h -> new HashMap<String, String>()).run();
+        assertTrue(o.getError(), o.isOk());
+        assertTrue("nothing may be fetched", http.urls.isEmpty());
+        assertFalse(new File(target, "mods/nohash.jar").exists());
+        assertFalse(new File(target, "mods/http.jar").exists());
+        String report = o.render();
+        assertTrue(report, report.contains("mods/nohash.jar (not installed: no checksum - add by hand)"));
+        assertTrue(report, report.contains("mods/http.jar (not installed: not https - add by hand)"));
+    }
+
+    @Test
+    public void loaderInstallerMustBeHttps() throws Exception {
+        LoaderSpec forge = new LoaderSpec(LoaderSpec.Type.FORGE, "47.2.0", "1.20.1");
+        assertTrue(forge.getDownloadUrl().startsWith("https://"));
+        LoaderSpec neo = new LoaderSpec(LoaderSpec.Type.NEOFORGE, "21.1.1", "1.21.1");
+        assertTrue(neo.getDownloadUrl().startsWith("https://"));
+        FakeHttp http = new FakeHttp();
+        http.bodies.put(ServerLoaderInstaller.FABRIC_INSTALLERS, "[{\"url\":\"http://m/i.jar\",\"stable\":true}]");
+        try {
+            new ServerLoaderInstaller(http, new FakeRunner(), "java")
+                    .install(new LoaderSpec(LoaderSpec.Type.FABRIC, "0.15.11", "1.20.1"), tmp.newFolder("ins"));
+            fail("expected IOException");
+        } catch (IOException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("no stable installer"));
+        }
+        assertTrue(http.urls.isEmpty());
     }
 
     @Test

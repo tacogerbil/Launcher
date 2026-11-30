@@ -4,8 +4,10 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.attribute.PosixFilePermission;
-import java.util.EnumSet;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Map;
 
 /**
@@ -54,19 +56,34 @@ public class ApiKeyStore {
     }
 
     /**
-     * Saves a key to the key file, readable only by the current user where supported.
+     * Saves a key to the key file. On POSIX filesystems the file is created owner-only (rw-------) in the first
+     * place, through a temp file that is then moved over the target, so the key is never readable by others.
      *
      * @param key the key
      * @throws IOException on write failure
      */
     public void save(String key) throws IOException {
-        file.getParentFile().mkdirs();
-        Files.write(file.toPath(), (key.trim() + "\n").getBytes(StandardCharsets.UTF_8));
+        byte[] data = (key.trim() + "\n").getBytes(StandardCharsets.UTF_8);
+        Path target = file.toPath().toAbsolutePath();
+        Path dir = target.getParent();
+        boolean posix = dir.getFileSystem().supportedFileAttributeViews().contains("posix");
+        if (!posix) {
+            Files.createDirectories(dir);
+            Files.write(target, data);
+            return;
+        }
+        Files.createDirectories(dir, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
+        Path temp = Files.createTempFile(dir, ".key-", ".tmp",
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
         try {
-            Files.setPosixFilePermissions(file.toPath(),
-                    EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE));
-        } catch (UnsupportedOperationException ignored) {
-            // non-POSIX filesystem (Windows)
+            Files.write(temp, data);
+            try {
+                Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp);
         }
     }
 

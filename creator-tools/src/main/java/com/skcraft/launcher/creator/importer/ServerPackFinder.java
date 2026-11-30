@@ -24,6 +24,8 @@ public class ServerPackFinder {
         String message;
         /** True if the lookup itself broke (network, API key), false if it ran and found nothing. */
         boolean failed;
+        /** True if several projects hold this zip and none could be told apart by name. */
+        boolean ambiguous;
     }
 
     private final CurseForgeApi api;
@@ -43,7 +45,7 @@ public class ServerPackFinder {
         try {
             return find(plan.getName(), FileHashes.sha1(zip), zip.length());
         } catch (IOException e) {
-            return new Result(null, "cannot read " + zip.getName() + ": " + e.getMessage(), true);
+            return new Result(null, "cannot read " + zip.getName() + ": " + e.getMessage(), true, false);
         }
     }
 
@@ -60,17 +62,60 @@ public class ServerPackFinder {
             String sha1 = zipSha1.toLowerCase(Locale.ROOT);
             java.util.Set<Long> seen = new java.util.HashSet<>();
             for (String query : queries(manifestName)) {
+                java.util.List<Match> matches = new java.util.ArrayList<>();
                 for (JsonNode mod : api.searchModpacks(query)) {
                     JsonNode file = seen.add(mod.path("id").asLong()) ? findFile(mod, sha1, zipLength) : null;
                     if (file != null) {
-                        return fromFile(mod, file);
+                        matches.add(new Match(mod, file));
                     }
                 }
+                if (!matches.isEmpty()) {
+                    return choose(manifestName, matches);
+                }
             }
-            return new Result(null, "no CurseForge modpack has a file identical to this zip", false);
+            return new Result(null, "no CurseForge modpack has a file identical to this zip", false, false);
         } catch (IOException | RuntimeException e) {
-            return new Result(null, String.valueOf(e.getMessage()), true);
+            return new Result(null, String.valueOf(e.getMessage()), true, false);
         }
+    }
+
+    private static final class Match {
+        final JsonNode mod;
+        final JsonNode file;
+
+        Match(JsonNode mod, JsonNode file) {
+            this.mod = mod;
+            this.file = file;
+        }
+    }
+
+    /** A single match is taken; among several, only exactly one whose normalized name equals the manifest's. */
+    private Result choose(String manifestName, java.util.List<Match> matches) throws IOException {
+        if (matches.size() == 1) {
+            return fromFile(matches.get(0).mod, matches.get(0).file);
+        }
+        String wanted = normalize(manifestName);
+        java.util.List<Match> exact = new java.util.ArrayList<>();
+        for (Match m : matches) {
+            if (normalize(m.mod.path("name").asText("")).equals(wanted)) {
+                exact.add(m);
+            }
+        }
+        if (exact.size() == 1) {
+            return fromFile(exact.get(0).mod, exact.get(0).file);
+        }
+        StringBuilder names = new StringBuilder();
+        for (Match m : matches) {
+            names.append(names.length() > 0 ? ", " : "").append(m.mod.path("name").asText("?"))
+                    .append(" (id ").append(m.mod.path("id").asLong()).append(')');
+        }
+        return new Result(null, "ambiguous: " + matches.size() + " projects hold a file identical to this zip and none"
+                + " is the only exact name match: " + names, false, true);
+    }
+
+    /** @return the text lowercased with everything but letters and digits removed */
+    static String normalize(String name) {
+        return name == null ? "" : name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{Nd}]", "");
     }
 
     /**
@@ -120,15 +165,26 @@ public class ServerPackFinder {
         long modId = mod.path("id").asLong();
         long serverId = file.path("serverPackFileId").asLong(0);
         if (serverId <= 0) {
-            return new Result(null, "the pack file is on CurseForge but has no server pack", false);
+            return new Result(null, "the pack file is on CurseForge but has no server pack", false, false);
         }
         JsonNode sp = api.getFile(modId, serverId);
         String site = mod.path("links").path("websiteUrl").asText("https://www.curseforge.com/minecraft/modpacks");
         String url = sp.path("downloadUrl").isNull() ? null : sp.path("downloadUrl").asText(null);
         ServerPackInfo info = new ServerPackInfo(modId, serverId, sp.path("fileName").asText(),
                 sp.path("fileLength").asLong(0), sha1Of(sp), url == null || url.isEmpty() ? null : url,
-                site + "/files/" + serverId);
-        return new Result(info, null, false);
+                site + "/files/" + serverId, mod.path("name").asText(""), authors(mod), mod.path("links").path("websiteUrl").asText(""));
+        return new Result(info, null, false, false);
+    }
+
+    private static String authors(JsonNode mod) {
+        StringBuilder sb = new StringBuilder();
+        for (JsonNode a : mod.path("authors")) {
+            String n = a.path("name").asText("");
+            if (!n.isEmpty()) {
+                sb.append(sb.length() > 0 ? ", " : "").append(n);
+            }
+        }
+        return sb.toString();
     }
 
     static String sha1Of(JsonNode file) {

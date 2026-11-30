@@ -5,7 +5,7 @@ import java.io.File;
 /** What happened with the server pack during an import, and how it reads in the report. Pure. */
 public final class ServerPackOutcome {
 
-    private enum Kind { NOT_CHECKED, NONE, LOOKUP_FAILED, FOUND, DOWNLOADED, DOWNLOAD_FAILED }
+    private enum Kind { NOT_CHECKED, NONE, LOOKUP_FAILED, AMBIGUOUS, FOUND, DOWNLOADED, DOWNLOAD_FAILED }
 
     private final Kind kind;
     private final String message;
@@ -31,6 +31,9 @@ public final class ServerPackOutcome {
     public static ServerPackOutcome fromLookup(ServerPackFinder.Result result) {
         if (result.getPack() != null) {
             return new ServerPackOutcome(Kind.FOUND, null, result.getPack(), null);
+        }
+        if (result.isAmbiguous()) {
+            return new ServerPackOutcome(Kind.AMBIGUOUS, result.getMessage(), null, null);
         }
         return new ServerPackOutcome(result.isFailed() ? Kind.LOOKUP_FAILED : Kind.NONE, result.getMessage(), null, null);
     }
@@ -72,6 +75,8 @@ public final class ServerPackOutcome {
                 return "not checked (needs a CurseForge pack zip)\n";
             case NONE:
                 return "none published (" + message + ")\n";
+            case AMBIGUOUS:
+                return "no server pack chosen, " + message + "\n";
             case LOOKUP_FAILED:
                 return "lookup failed: " + message + "\n";
             case DOWNLOADED:
@@ -84,8 +89,22 @@ public final class ServerPackOutcome {
     }
 
     private String describe() {
-        return info.getFileName() + " (" + info.getLength() / (1024 * 1024) + " MB), project " + info.getModId()
+        return provenance() + info.getFileName() + " (" + info.getLength() / (1024 * 1024) + " MB), project " + info.getModId()
                 + ", file " + info.getFileId() + "\n";
+    }
+
+    private String provenance() {
+        if (info.getProjectName() == null || info.getProjectName().isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder("Official server pack from ").append(info.getProjectName());
+        if (info.getAuthors() != null && !info.getAuthors().isEmpty()) {
+            sb.append(" by ").append(info.getAuthors());
+        }
+        if (info.getWebsiteUrl() != null && !info.getWebsiteUrl().isEmpty()) {
+            sb.append(" - ").append(info.getWebsiteUrl());
+        }
+        return sb.append('\n').toString();
     }
 
     private String manualLine() {

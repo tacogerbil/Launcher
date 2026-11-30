@@ -69,5 +69,6 @@ public final class ImportCli {
                 : "project " + p.getModId() + " / server file " + p.getFileId() + " " + p.getFileName() + " "
                 + p.getLength() + " bytes sha1=" + p.getSha1() + "\ndownloadUrl " + (p.getDownloadUrl() != null ? "present" : "null")
                 + "\npage " + p.getPageUrl());
+        System.out.println("--- report section ---\n" + ServerPackOutcome.fromLookup(r).render());
     }
 }

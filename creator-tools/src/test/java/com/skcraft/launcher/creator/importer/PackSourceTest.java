@@ -62,4 +62,38 @@ public class PackSourceTest {
         }
         assertFalse(new File(tmp.getRoot(), "evil.txt").exists());
     }
+
+    @Test
+    public void oversizedManifestEntryIsRejectedByBytesRead() throws Exception {
+        File f = tmp.newFile("big.zip");
+        byte[] chunk = new byte[1024 * 1024];
+        java.util.Arrays.fill(chunk, (byte) ' ');
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(f))) {
+            out.putNextEntry(new ZipEntry("manifest.json"));
+            for (long i = 0; i <= PackSource.MAX_MANIFEST_BYTES / chunk.length; i++) {
+                out.write(chunk);
+            }
+            out.closeEntry();
+        }
+        try (PackSource source = PackSource.open(f)) {
+            source.readPlan();
+            fail("oversized manifest accepted");
+        } catch (ImportException expected) {
+            assertTrue(expected.getMessage(), expected.getMessage().contains("unreasonably large"));
+        }
+    }
+
+    @Test
+    public void oversizedBareManifestIsRejectedBeforeReading() throws Exception {
+        File f = tmp.newFile("bare.json");
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(f, "rw")) {
+            raf.setLength(PackSource.MAX_MANIFEST_BYTES + 1);
+        }
+        try (PackSource source = PackSource.open(f)) {
+            source.readPlan();
+            fail("oversized bare manifest accepted");
+        } catch (ImportException expected) {
+            assertTrue(expected.getMessage(), expected.getMessage().contains("unreasonably large"));
+        }
+    }
 }

@@ -9,9 +9,18 @@ application {
 }
 
 repositories {
-    maven {
-        name = 'bbkr.space maven'
-        url = 'https://alexiil.uk/mirrors/server.bbkr.space/maven-snapshot'
+    // Third-party mirror: used ONLY for the insubstantial group, and nothing else may come from it.
+    // The jars themselves are pinned by the verifyInsubstantialChecksums task below.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'bbkr.space maven'
+                url = 'https://alexiil.uk/mirrors/server.bbkr.space/maven-snapshot'
+            }
+        }
+        filter {
+            includeGroup 'io.github.cottonmc.insubstantial'
+        }
     }
 }
 
@@ -19,6 +28,39 @@ dependencies {
     implementation project(path: ':launcher')
     implementation 'io.github.cottonmc.insubstantial:substance:7.3.1-SNAPSHOT'
 }
+
+// Pin the third-party jars (SHA-256 of the jars that have been building fine). A changed jar fails the build.
+// (Gradle's verification-metadata.xml does not re-check jars already in the Gradle cache, so this is explicit.)
+def pinnedInsubstantial = [
+        'laf-plugin-7.3.1-SNAPSHOT.jar'       : '3bc341198dda6c5d10e5954aa0e176e723bc1fde646c2608622dfd8ac99b862a',
+        'laf-widget-7.3.1-SNAPSHOT.jar'       : 'e7f5701defb0e795afc1102e2c5ec64939831e088aa19f362cae7a1fe704a0ee',
+        'substance-7.3.1-SNAPSHOT.jar'        : '78f4a6e2d3224dfdbafd9b94414fcd1a3c7ede2f8baa12eb5211319a04093e48',
+        'trident-7.3.1-SNAPSHOT-swing.jar'    : 'ceea55b9bac06373129e50061c79ff1b860a05764a9b24b01e45ca50a0b8770e',
+]
+
+tasks.register('verifyInsubstantialChecksums') {
+    doLast {
+        def seen = [] as Set
+        configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.each { a ->
+            if (a.moduleVersion.id.group != 'io.github.cottonmc.insubstantial') {
+                return
+            }
+            def expected = pinnedInsubstantial[a.file.name]
+            if (expected == null) {
+                throw new GradleException("Unpinned insubstantial artifact ${a.file.name}; add its SHA-256 to launcher-fancy/build.gradle")
+            }
+            def actual = java.security.MessageDigest.getInstance('SHA-256').digest(a.file.bytes).encodeHex().toString()
+            if (actual != expected) {
+                throw new GradleException("Checksum mismatch for ${a.file.name}: expected ${expected}, got ${actual}")
+            }
+            seen << a.file.name
+        }
+        if (seen != pinnedInsubstantial.keySet()) {
+            throw new GradleException("Pinned insubstantial jars not all resolved: got ${seen}")
+        }
+    }
+}
+compileJava.dependsOn 'verifyInsubstantialChecksums'
 
 shadowJar {
     dependsOn ':launcher:shadowJar'

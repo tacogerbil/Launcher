@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -129,11 +130,17 @@ public class ServerBuilder implements ProgressObservable {
 
     /** @return null on success, else a short reason */
     private String downloadOne(PlannedFile f) throws InterruptedException {
+        if (f.getUrl() == null || !f.getUrl().toLowerCase(Locale.ROOT).startsWith("https://")) {
+            return "not installed: not https - add by hand";
+        }
+        if (f.getSha1() == null || f.getSha1().isEmpty()) {
+            return "not installed: no checksum - add by hand";
+        }
         File dest = null;
         try {
             dest = PackPaths.resolveInside(target, f.getPath());
             http.download(f.getUrl(), dest);
-            if (f.getSha1() != null && !f.getSha1().equalsIgnoreCase(FileHashes.sha1(dest))) {
+            if (!f.getSha1().equalsIgnoreCase(FileHashes.sha1(dest))) {
                 dest.delete();
                 return "download failed its SHA-1 check";
             }

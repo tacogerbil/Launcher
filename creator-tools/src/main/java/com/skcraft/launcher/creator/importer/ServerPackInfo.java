@@ -15,4 +15,10 @@ public class ServerPackInfo {
     String downloadUrl;
     /** Browser page of the file, for manual download. */
     String pageUrl;
+    /** Project name, or empty if unknown. */
+    String projectName;
+    /** Project author names, comma separated, or empty if unknown. */
+    String authors;
+    /** Project website URL, or empty if unknown. */
+    String websiteUrl;
 }

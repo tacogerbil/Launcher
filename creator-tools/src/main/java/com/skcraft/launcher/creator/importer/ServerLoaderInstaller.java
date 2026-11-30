@@ -39,6 +39,9 @@ final class ServerLoaderInstaller {
     String install(LoaderSpec loader, File target) throws IOException, InterruptedException {
         boolean fabric = loader.getType() == LoaderSpec.Type.FABRIC;
         String url = fabric ? latestStableFabricInstaller(http.getText(FABRIC_INSTALLERS)) : loader.getDownloadUrl();
+        if (url == null || !url.startsWith("https://")) {
+            throw new IOException("Refusing to download the loader installer over a non-https URL: " + url);
+        }
         String name = url.substring(url.lastIndexOf('/') + 1);
         http.download(url, new File(target, name));
         List<String> command = fabric ? fabricCommand(java, name, loader) : forgeCommand(java, name);

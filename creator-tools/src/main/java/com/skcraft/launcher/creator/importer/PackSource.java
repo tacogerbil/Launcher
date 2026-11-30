@@ -18,7 +18,7 @@ import java.util.zip.ZipFile;
 public class PackSource implements Closeable {
 
     private static final String[] MANIFEST_NAMES = {"modrinth.index.json", "manifest.json"};
-    private static final long MAX_MANIFEST_BYTES = 64L * 1024 * 1024;
+    static final long MAX_MANIFEST_BYTES = 64L * 1024 * 1024;
 
     private final File file;
     private final ZipFile zip;
@@ -58,14 +58,14 @@ public class PackSource implements Closeable {
     public ImportPlan readPlan() throws ImportException {
         try {
             if (zip == null) {
+                if (file.length() > MAX_MANIFEST_BYTES) {
+                    throw new ImportException(file.getName() + " is unreasonably large to be a manifest.");
+                }
                 return ManifestParser.parse(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
             }
             for (String name : MANIFEST_NAMES) {
                 ZipEntry entry = zip.getEntry(name);
                 if (entry != null && !entry.isDirectory()) {
-                    if (entry.getSize() > MAX_MANIFEST_BYTES) {
-                        throw new ImportException(name + " is unreasonably large.");
-                    }
                     return ManifestParser.parse(readEntry(entry));
                 }
             }
@@ -75,12 +75,17 @@ public class PackSource implements Closeable {
         throw new ImportException("No manifest.json or modrinth.index.json found at the top of " + file.getName() + ".");
     }
 
-    private String readEntry(ZipEntry entry) throws IOException {
+    private String readEntry(ZipEntry entry) throws IOException, ImportException {
         try (InputStream in = zip.getInputStream(entry)) {
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
             byte[] buf = new byte[8192];
             int n;
+            long total = 0;
             while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > MAX_MANIFEST_BYTES) {
+                    throw new ImportException(entry.getName() + " is unreasonably large.");
+                }
                 out.write(buf, 0, n);
             }
             return new String(out.toByteArray(), StandardCharsets.UTF_8);

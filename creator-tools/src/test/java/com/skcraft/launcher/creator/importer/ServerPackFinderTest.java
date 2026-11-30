@@ -61,6 +61,11 @@ public class ServerPackFinderTest {
         }
     }
 
+    private static String named(long id, String name, String latestFiles) {
+        return "{\"id\":" + id + ",\"name\":\"" + name + "\",\"authors\":[{\"name\":\"Ann\"},{\"name\":\"Bob\"}],"
+                + "\"links\":{\"websiteUrl\":\"https://cf/p" + id + "\"},\"latestFiles\":[" + latestFiles + "]}";
+    }
+
     private static String mod(long id, String latestFiles) {
         return "{\"id\":" + id + ",\"links\":{\"websiteUrl\":\"https://cf/p" + id + "\"},\"latestFiles\":[" + latestFiles + "]}";
     }
@@ -144,5 +149,46 @@ public class ServerPackFinderTest {
         assertNotNull(r.getPack());
         assertEquals("Deceased_Beta_DH_Edition", api.queries.get(0));
         assertEquals("Deceased", api.queries.get(api.queries.size() - 1));
+    }
+
+    @Test
+    public void twoMatchingProjectsWithoutExactNameAreAmbiguous() {
+        FakeApi api = new FakeApi();
+        api.search = "[" + named(1, "Other Pack", file(10, SHA, 5, 71)) + "," + named(2, "Another Pack", file(20, SHA, 5, 72)) + "]";
+        ServerPackFinder.Result r = new ServerPackFinder(api).find("Deceased Craft", SHA, 5);
+        assertNull(r.getPack());
+        assertTrue(r.isAmbiguous());
+        assertFalse(r.isFailed());
+        assertTrue(r.getMessage(), r.getMessage().contains("Other Pack (id 1)") && r.getMessage().contains("Another Pack (id 2)"));
+        assertTrue(ServerPackOutcome.fromLookup(r).render().startsWith("no server pack chosen, ambiguous"));
+    }
+
+    @Test
+    public void twoExactNameMatchesAreAmbiguous() {
+        FakeApi api = new FakeApi();
+        api.search = "[" + named(1, "Deceased Craft", file(10, SHA, 5, 71)) + "," + named(2, "Deceased-Craft", file(20, SHA, 5, 72)) + "]";
+        assertTrue(new ServerPackFinder(api).find("deceased_craft", SHA, 5).isAmbiguous());
+    }
+
+    @Test
+    public void exactNameMatchWinsAmongTwo() {
+        FakeApi api = new FakeApi();
+        api.search = "[" + named(1, "Knockoff", file(10, SHA, 5, 71)) + "," + named(2, "Deceased Craft!", file(20, SHA, 5, 72)) + "]";
+        ServerPackFinder.Result r = new ServerPackFinder(api).find("Deceased_Craft", SHA, 5);
+        assertNotNull(r.getMessage(), r.getPack());
+        assertEquals(2, r.getPack().getModId());
+        assertEquals("Deceased Craft!", r.getPack().getProjectName());
+        assertEquals("Ann, Bob", r.getPack().getAuthors());
+        assertEquals("https://cf/p2", r.getPack().getWebsiteUrl());
+        assertTrue(ServerPackOutcome.fromLookup(r).render()
+                .contains("Official server pack from Deceased Craft! by Ann, Bob - https://cf/p2"));
+    }
+
+    @Test
+    public void singleMatchIsAcceptedWhateverItsName() {
+        FakeApi api = new FakeApi();
+        api.search = "[" + named(1, "Unrelated", file(10, "other", 5, 71)) + "," + named(2, "Renamed Pack", file(20, SHA, 5, 72)) + "]";
+        ServerPackFinder.Result r = new ServerPackFinder(api).find("Deceased_Craft", SHA, 5);
+        assertEquals(2, r.getPack().getModId());
     }
 }
