@@ -39,16 +39,20 @@ final class PillToggle extends JCheckBox {
         Graphics2D g2 = Glass.smooth(g);
         int w = getWidth();
         int h = getHeight();
-        g2.setColor(new Color(255, 255, 255, getModel().isRollover() ? 50 : 22));
+        boolean enabled = isEnabled();
+        boolean rollover = enabled && getModel().isRollover();
+        g2.setColor(new Color(255, 255, 255, rollover ? 50 : (enabled ? 22 : 14)));
         g2.fillRoundRect(0, 0, w - 1, h - 1, h, h);
-        g2.setColor(new Color(255, 255, 255, hasFocus() ? 200 : 60));
+        g2.setColor(new Color(255, 255, 255, enabled && hasFocus() ? 200 : (enabled ? 60 : 35)));
         g2.drawRoundRect(0, 0, w - 1, h - 1, h, h);
         int bx = h / 2 - box / 2 + 4;
         int by = (h - box) / 2;
-        g2.setColor(isSelected() ? Glass.ACCENT : new Color(255, 255, 255, 60));
+        Color accent = enabled ? Glass.ACCENT : new Color(Glass.ACCENT.getRed(), Glass.ACCENT.getGreen(),
+                Glass.ACCENT.getBlue(), 120);
+        g2.setColor(isSelected() ? accent : new Color(255, 255, 255, enabled ? 60 : 30));
         g2.fillRoundRect(bx, by, box, box, box / 3, box / 3);
         if (isSelected()) {
-            g2.setColor(new Color(10, 20, 40));
+            g2.setColor(new Color(10, 20, 40, enabled ? 255 : 160));
             g2.setStroke(new java.awt.BasicStroke(Math.max(2f, box / 8f), java.awt.BasicStroke.CAP_ROUND,
                     java.awt.BasicStroke.JOIN_ROUND));
             g2.drawPolyline(new int[]{bx + box / 5, bx + box * 2 / 5, bx + box * 4 / 5},
@@ -56,7 +60,7 @@ final class PillToggle extends JCheckBox {
         }
         FontMetrics fm = g2.getFontMetrics(getFont());
         g2.setFont(getFont());
-        g2.setColor(Color.WHITE);
+        g2.setColor(enabled ? Color.WHITE : new Color(255, 255, 255, 140));
         g2.drawString(getText(), bx + box + gap, (h - fm.getHeight()) / 2 + fm.getAscent());
         g2.dispose();
     }

@@ -3,6 +3,7 @@ package com.skcraft.launcher.fancy;
 import com.skcraft.launcher.FancyBackgroundPanel;
 import com.skcraft.launcher.Instance;
 import com.skcraft.launcher.Launcher;
+import com.skcraft.launcher.fancy.steam.SteamToggleController;
 import com.skcraft.launcher.swing.InstanceTableModel;
 
 import javax.swing.AbstractAction;
@@ -62,6 +63,24 @@ public final class FancyMainPanel extends FancyBackgroundPanel {
         news = new NewsBox(launcher);
         bar = new ActionBar(actions::refresh, actions::showOptions, this::launchSelected, actions::selfUpdate,
                 actions::downloadUpdatesChanged);
+        SteamToggleController steamController = new SteamToggleController(
+                this, launcher, getBackgroundImage(), new SteamToggleController.ToggleView() {
+                    @Override
+                    public void configure(boolean visible, boolean selected, boolean enabled, String tooltip) {
+                        bar.configureSteamToggle(visible, selected, enabled, tooltip);
+                    }
+
+                    @Override
+                    public void setSelected(boolean selected) {
+                        bar.setSteamToggleSelected(selected);
+                    }
+
+                    @Override
+                    public void setEnabled(boolean enabled) {
+                        bar.setSteamToggleEnabled(enabled);
+                    }
+                });
+        bar.setSteamToggleHandler(steamController::onToggled);
         fullscreenButton = new WindowIconButton(WindowIconButton.Icon.ENTER_FULLSCREEN, "Fullscreen (F11)");
         closeButton = new WindowIconButton(WindowIconButton.Icon.CLOSE, "Close");
         closeButton.setVisible(false);
@@ -75,6 +94,7 @@ public final class FancyMainPanel extends FancyBackgroundPanel {
         add(bar);
         installKeys();
         news.reload();
+        steamController.start();
     }
 
     /** One daemon thread for downloading card pictures, so the Swing thread never waits on the network. */
