@@ -10,6 +10,7 @@ import java.awt.Color;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.util.List;
 
 /**
@@ -19,6 +20,7 @@ import java.util.List;
 final class CardCarousel extends JPanel {
 
     private final InstanceList instances;
+    private final CarouselListener listener;
     private final CardPainter painter = new CardPainter();
     private final ArrowButton previous = new ArrowButton(ArrowButton.Direction.LEFT, "Previous");
     private final ArrowButton next = new ArrowButton(ArrowButton.Direction.RIGHT, "Next");
@@ -28,6 +30,7 @@ final class CardCarousel extends JPanel {
 
     CardCarousel(InstanceList instances, TableModel model, CarouselListener listener) {
         this.instances = instances;
+        this.listener = listener;
         setOpaque(false);
         setLayout(null);
         add(previous);
@@ -44,11 +47,26 @@ final class CardCarousel extends JPanel {
 
     private TableModelListener modelListener() {
         return e -> {
-            selected = indexOfName(selectedName);
-            rememberSelection();
+            if (instances.size() > 0) {
+                selected = indexOfName(selectedName);
+                rememberSelection();
+            } else {
+                selected = 0;
+            }
             updateArrows();
             repaint();
         };
+    }
+
+    /** Restores a remembered pack by instance name (now if loaded, or when the model next populates). */
+    void selectByName(String name) {
+        selectedName = name;
+        if (instances.size() > 0) {
+            selected = indexOfName(name);
+            rememberSelection();
+            updateArrows();
+            repaint();
+        }
     }
 
     private int indexOfName(String wanted) {
@@ -78,6 +96,16 @@ final class CardCarousel extends JPanel {
         return selected >= 0 && selected < instances.size() ? instances.get(selected) : null;
     }
 
+    /** Where to anchor a popup menu for the selected card: its centre, or the carousel's centre if there is none. */
+    Point getSelectedCardAnchor() {
+        for (CarouselGeometry.Slot slot : slots()) {
+            if (slot.isSelected()) {
+                return new Point((int) slot.getBounds().getCenterX(), (int) slot.getBounds().getCenterY());
+            }
+        }
+        return new Point(getWidth() / 2, getHeight() / 2);
+    }
+
     /** Moves the selection by a number of cards, stopping at the ends. */
     void move(int delta) {
         select(selected + delta);
@@ -91,6 +119,9 @@ final class CardCarousel extends JPanel {
             rememberSelection();
             updateArrows();
             repaint();
+            if (selectedName != null) {
+                listener.selectionChanged(selectedName);
+            }
         }
     }
 

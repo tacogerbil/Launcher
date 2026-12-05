@@ -68,4 +68,41 @@ public class GeometryTest {
         assertEquals(1.0, UiScale.forSize(1920, 800), 0.001);
         assertEquals(2.4, UiScale.forHeight(5000), 0.001);
     }
+
+    @Test
+    public void topRightButtonsStayClearOfCardsAndArrows() {
+        int[][] sizes = {{1280, 800}, {1280, 720}, {1920, 1080}, {1024, 640}, {640, 345}};
+        for (int[] size : sizes) {
+            for (boolean fullscreen : new boolean[]{false, true}) {
+                MainGeometry g = MainGeometry.compute(size[0], size[1], fullscreen);
+                Rectangle window = new Rectangle(0, 0, size[0], size[1]);
+                assertTrue(window.contains(g.fullscreenButton));
+                if (fullscreen) {
+                    assertTrue(window.contains(g.closeButton));
+                    assertFalse(g.fullscreenButton.intersects(g.closeButton));
+                }
+                List<CarouselGeometry.Slot> slots = CarouselGeometry.layout(
+                        g.carousel.width, g.carousel.height, 6, 2);
+                for (CarouselGeometry.Slot slot : slots) {
+                    Rectangle card = new Rectangle(slot.getBounds());
+                    card.translate(g.carousel.x, g.carousel.y);
+                    assertFalse("fullscreen button overlaps card at " + size[0] + "x" + size[1],
+                            g.fullscreenButton.intersects(card));
+                    if (fullscreen) {
+                        assertFalse("close button overlaps card at " + size[0] + "x" + size[1],
+                                g.closeButton.intersects(card));
+                    }
+                }
+                int arrowSide = Math.max(28, Math.min(g.carousel.height / 5, 72));
+                int arrowY = g.carousel.y + (g.carousel.height - arrowSide) / 2;
+                int arrowEdge = Math.max(8, arrowSide / 3);
+                Rectangle rightArrow = new Rectangle(g.carousel.width - arrowSide - arrowEdge, arrowY,
+                        arrowSide, arrowSide);
+                assertFalse(g.fullscreenButton.intersects(rightArrow));
+                if (fullscreen) {
+                    assertFalse(g.closeButton.intersects(rightArrow));
+                }
+            }
+        }
+    }
 }

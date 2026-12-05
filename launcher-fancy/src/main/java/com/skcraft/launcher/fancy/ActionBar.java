@@ -5,6 +5,7 @@ import javax.swing.JPanel;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
+import java.util.function.Consumer;
 
 /**
  * The bottom bar: Check for updates, the Download modpack updates toggle, (Update launcher when one exists),
@@ -21,11 +22,13 @@ final class ActionBar extends JPanel {
     private final FlowLayout rightLayout = new FlowLayout(FlowLayout.RIGHT, 10, 0);
     private int arc = 30;
 
-    ActionBar(Runnable onRefresh, Runnable onOptions, Runnable onLaunch, Runnable onSelfUpdate) {
+    ActionBar(Runnable onRefresh, Runnable onOptions, Runnable onLaunch, Runnable onSelfUpdate,
+            Consumer<Boolean> onUpdatesToggled) {
         super(new BorderLayout());
         setOpaque(false);
         selfUpdate.setVisible(false);
         refresh.addActionListener(e -> onRefresh.run());
+        updates.addActionListener(e -> onUpdatesToggled.accept(updates.isSelected()));
         options.addActionListener(e -> onOptions.run());
         launch.addActionListener(e -> onLaunch.run());
         selfUpdate.addActionListener(e -> onSelfUpdate.run());
@@ -52,6 +55,11 @@ final class ActionBar extends JPanel {
     /** Whether "Download modpack updates" is ticked. */
     boolean isUpdatePermitted() {
         return updates.isSelected();
+    }
+
+    /** Sets the "Download modpack updates" toggle without firing a user-change event. */
+    void setUpdatePermitted(boolean permitted) {
+        updates.setSelected(permitted);
     }
 
     /** Shows or hides the Update launcher button (shown only when an update exists). */

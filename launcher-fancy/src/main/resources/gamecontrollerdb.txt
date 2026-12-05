@@ -1,0 +1,2 @@
+# Intentionally empty: stops Jamepad printing a stack trace when /gamecontrollerdb.txt is missing.
+# SDL's built-in controller mappings are used.

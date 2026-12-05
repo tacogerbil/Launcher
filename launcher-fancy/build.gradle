@@ -29,6 +29,8 @@ dependencies {
     implementation 'io.github.cottonmc.insubstantial:substance:7.3.1-SNAPSHOT'
     // 0.21.0 is the last commonmark release that runs on Java 8 (0.22.0 needs Java 11).
     implementation 'org.commonmark:commonmark:0.21.0'
+    // Game controller support (SDL). Java 7 bytecode; natives for Windows/Linux/macOS are inside the jar.
+    implementation 'com.badlogicgames.jamepad:jamepad:2.30.0.0'
 
     testImplementation 'junit:junit:4.13.2'
 }

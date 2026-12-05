@@ -12,4 +12,8 @@ interface CarouselListener {
 
     /** Right-click or long-press: show the popup menu; {@code instance} is null when no card was hit. */
     void menuRequested(Component component, int x, int y, Instance instance);
+
+    /** The user selected a different pack card. */
+    default void selectionChanged(String instanceName) {
+    }
 }

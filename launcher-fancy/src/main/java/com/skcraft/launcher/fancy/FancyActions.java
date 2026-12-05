@@ -21,4 +21,20 @@ public interface FancyActions {
 
     /** Download and apply the launcher self-update. */
     void selfUpdate();
+
+    /** Toggle borderless fullscreen mode. */
+    default void toggleFullscreen() {
+    }
+
+    /** Close the launcher window (used by the fullscreen top-right close button). */
+    default void closeWindow() {
+    }
+
+    /** Called when the user toggles "Download modpack updates". */
+    default void downloadUpdatesChanged(boolean enabled) {
+    }
+
+    /** Called when the user selects a different pack card. */
+    default void selectedPackChanged(String instanceName) {
+    }
 }
